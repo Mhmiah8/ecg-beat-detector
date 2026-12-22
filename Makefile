@@ -30,6 +30,7 @@ test: build/test
 	./build/test
 
 coverage: | build
+	rm -f build/cov*
 	$(CC) -O0 --coverage $(WARN) $(INC) tests/test.c tools/score.c $(READER) $(FIRMWARE) -o build/cov
 	./build/cov
 	gcovr --root . --filter src/ build

@@ -116,7 +116,20 @@ static void test_t_wave_is_not_a_beat(void)
 {
     rig r;
     rig_init(&r);
-    rig_beats(&r, 30, 360, 200, 120, 0);
+    rig_beats(&r, 30, 360, 200, 170, 0);
+    CHECK(r.n >= 27 && evenly_spaced(&r, 0, 360));
+}
+
+static void test_split_qrs_counts_once(void)
+{
+    /* A second peak 180 ms after the first, as in a wide conduction defect. */
+    rig r;
+    rig_init(&r);
+    for (int i = 0; i < 30 * 360; i++) {
+        int t = i % 360 - 120;
+        rig_push(&r, triangle(t, QRS_MS(40), 200)
+                   + triangle(t - QRS_MS(180), QRS_MS(40), 100));
+    }
     CHECK(r.n >= 27 && evenly_spaced(&r, 0, 360));
 }
 
@@ -127,13 +140,13 @@ static void test_silence_and_faint_noise(void)
     rig_flat(&r, SEC(30), 500);
     CHECK(r.n == 0);
 
-    /* About 0.02 mV of repeatable noise: never a heartbeat, even though the
+    /* Up to 0.05 mV of repeatable noise: never a heartbeat, even though the
      * detector re-learns its thresholds from it every few seconds. */
     uint32_t lfsr = 1;
     rig_init(&r);
     for (uint32_t i = 0; i < SEC(60); i++) {
         lfsr = lfsr >> 1 ^ ((lfsr & 1u) ? 0xB4BCD35Cu : 0u);
-        rig_push(&r, (int)(lfsr % 5u) - 2);
+        rig_push(&r, (int)(lfsr % 21u) - 10);
     }
     CHECK(r.n == 0);
 }
@@ -180,7 +193,7 @@ static void test_sample_counter_wraps(void)
     rig_init(&r);
     /* Start 10 s before the 32-bit counter wraps (138 days at 360 Hz). */
     r.d.now = r.d.learn_start = r.d.last_progress = 0u - SEC(10);
-    rig_beats(&r, 30, 360, 200, 0, 0);
+    rig_beats(&r, 30, 360, 200, 170, 0);
     CHECK(r.n >= 27 && evenly_spaced(&r, 0, 360));
     CHECK(r.n > 0 && r.found[0] > r.found[r.n - 1]);
 }
@@ -355,6 +368,7 @@ int main(void)
     test_steady_rhythm();
     test_inverted_and_offset();
     test_t_wave_is_not_a_beat();
+    test_split_qrs_counts_once();
     test_silence_and_faint_noise();
     test_search_back_finds_weak_beat();
     test_recovers_after_signal_shrinks();
@@ -372,6 +386,6 @@ int main(void)
         printf("%d check(s) failed\n", failures);
         return 1;
     }
-    puts("16 tests passed");
+    puts("17 tests passed");
     return 0;
 }

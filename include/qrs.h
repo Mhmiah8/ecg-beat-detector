@@ -78,8 +78,8 @@ void qrs_init(qrs_detector *d, uint16_t counts_per_mv);
 
 /*
  * Feed one sample. Returns true when a beat has been confirmed and writes the
- * sample index of its R peak to *beat. Confirmation comes at least 200 ms
- * after the R peak, and later for beats recovered by search-back.
+ * sample index of its R peak to *beat. Confirmation comes about 0.4 s after
+ * the R peak, and later for beats recovered by search-back.
  */
 bool qrs_push(qrs_detector *d, int16_t sample, uint32_t *beat);
 
